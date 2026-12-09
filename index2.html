@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>喝了什麼？來填一下 🍻</title>
+<style>
+  :root{
+    --bg:#faf7f2; --card:#fff; --ink:#2a2420; --muted:#8a7f76; --line:#ece5dc;
+    --accent:#c2562b; --accent-soft:#fbe9e1; --ok:#2f7d5b; --warn:#b54708;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;background:var(--bg);color:var(--ink);padding-bottom:110px}
+  header{padding:20px 16px 8px;max-width:640px;margin:0 auto}
+  h1{font-size:22px;margin:0 0 4px}
+  .sub{color:var(--muted);font-size:14px}
+  main{max-width:640px;margin:0 auto;padding:0 12px}
+  .banner{background:#fff4d6;border:1px solid #f0d58a;color:#6b5300;padding:10px 12px;border-radius:10px;font-size:13px;margin:8px 0}
+  .tabs{display:flex;gap:8px;margin:12px 0}
+  .tab{flex:1;padding:10px;border:1px solid var(--line);background:var(--card);border-radius:10px;font-size:15px;cursor:pointer}
+  .tab.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin:10px 0}
+  label.name{display:block;font-weight:600;margin-bottom:6px}
+  input[type=text]{width:100%;font-size:17px;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:#fff}
+  .hint{font-size:12px;color:var(--muted);margin-top:6px}
+  h2{font-size:15px;margin:18px 4px 6px;color:var(--muted);font-weight:600}
+  .item{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+  .item:first-child{border-top:none}
+  .info{flex:1;min-width:0}
+  .iname{font-size:16px}
+  .imeta{font-size:12px;color:var(--muted);margin-top:2px}
+  .imeta b{color:var(--ink)}
+  .imeta .zero{color:var(--muted);text-decoration:line-through}
+  .stepper{display:flex;align-items:center;gap:6px}
+  .stepper button{width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:#fff;font-size:20px;line-height:1;cursor:pointer;color:var(--ink)}
+  .stepper button:disabled{opacity:.3;cursor:default}
+  .stepper .n{min-width:24px;text-align:center;font-size:17px;font-weight:600}
+  .item.mine{background:var(--accent-soft);margin:0 -14px;padding:10px 14px}
+  .share{display:flex;align-items:center;gap:6px;font-size:14px;cursor:pointer;user-select:none}
+  .share input{width:22px;height:22px;accent-color:var(--accent)}
+  .bar{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);padding:10px 16px calc(10px + env(safe-area-inset-bottom))}
+  .bar-in{max-width:640px;margin:0 auto;display:flex;align-items:center;gap:12px}
+  .total{flex:1}
+  .total .big{font-size:20px;font-weight:700}
+  .total .small{font-size:12px;color:var(--muted)}
+  .btn{background:var(--accent);color:#fff;border:none;border-radius:12px;padding:13px 20px;font-size:16px;font-weight:600;cursor:pointer}
+  .btn:disabled{opacity:.5}
+  .btn.ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  th,td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+  td.r,th.r{text-align:right;white-space:nowrap}
+  .detail{font-size:12px;color:var(--muted)}
+  .who{font-size:12px;color:var(--accent);margin-top:3px;line-height:1.5}
+  .who b{color:var(--ink)}
+  .stat{display:flex;gap:10px;flex-wrap:wrap}
+  .stat div{flex:1;min-width:120px;background:var(--bg);border-radius:10px;padding:10px}
+  .stat .k{font-size:12px;color:var(--muted)}
+  .stat .v{font-size:18px;font-weight:700}
+  .warn{color:var(--warn)}
+  .okc{color:var(--ok)}
+  .toast{position:fixed;left:50%;top:16px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9;max-width:90%}
+  .toast.show{opacity:1}
+  .hidden{display:none}
+</style>
+</head>
+<body>
+<header>
+  <h1>喝了什麼？來填一下 🍻</h1>
+  <div class="sub" id="sub">輸入名字 → 點自己喝的 → 送出。數量有限，先填先得。</div>
+</header>
+
+<main>
+  <div id="demoBanner" class="banner hidden">⚠️ 示範模式：還沒設定 API_URL，資料只存在這台裝置。設定方式見 README。</div>
+
+  <div class="tabs">
+    <button class="tab on" data-tab="fill">我要填</button>
+    <button class="tab" data-tab="summary">總覽 / 每人金額</button>
+  </div>
+
+  <!-- 填寫 -->
+  <section id="tab-fill">
+    <div class="card">
+      <label class="name" for="name">你的名字</label>
+      <input id="name" type="text" maxlength="20" placeholder="例如：家豪" autocomplete="off">
+      <div class="hint" id="nameHint">之前填過的話，輸入同一個名字就能修改。</div>
+    </div>
+    <div id="list"></div>
+  </section>
+
+  <!-- 總覽 -->
+  <section id="tab-summary" class="hidden">
+    <div class="card">
+      <div class="stat" id="stats"></div>
+    </div>
+    <div class="card">
+      <b>每人應付</b>
+      <div class="hint">「平分」= 沒人認領的品項，最後由所有已填的人平分。</div>
+      <table id="people"></table>
+    </div>
+    <div class="card">
+      <b>還沒人認領的</b>
+      <table id="unclaimed"></table>
+    </div>
+    <div class="card">
+      <b>所有人的填寫紀錄</b>
+      <div class="hint">依最後更新時間排序，大家都看得到。</div>
+      <table id="log"></table>
+    </div>
+    <button class="btn ghost" id="refresh" style="width:100%">重新整理</button>
+  </section>
+</main>
+
+<div class="bar" id="bar">
+  <div class="bar-in">
+    <div class="total">
+      <div class="big" id="myTotal">$0</div>
+      <div class="small" id="myTotalNote">先輸入名字</div>
+    </div>
+    <button class="btn" id="submit" disabled>送出</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ============================================================
+   設定區：只要改這裡
+   ============================================================ */
+
+// 貼上 Google Apps Script 部署後的網址（留空 = 示範模式）
+const API_URL = "https://script.google.com/macros/s/AKfycbw7CDmvU_DT3syFn7HQd7AazsFkuyPal3hpHqTVGM06UBaHglNrLyxmPgLLSJ5Ghzd1Kw/exec";
+
+const EXPECTED_PEOPLE = 12;
+
+// type: "unit"   = 一杯一杯認領（數量有限）
+// type: "shared" = 大家一起吃的，勾「有吃」的人平分
+const ITEMS = [
+  // 一般酒類
+  { id:"tea",   cat:"酒",            name:"土地冰茶.改",         price:400, qty:2,  type:"unit" },
+  { id:"hb",    cat:"酒",            name:"High Ball",          price:300, qty:1,  type:"unit" },
+  { id:"sang",  cat:"酒",            name:"SANGRIA",            price:380, qty:1,  type:"unit" },
+  // 唯有杜康
+  { id:"gin",   cat:"唯有杜康（每杯）", name:"琴酒",               price:200, qty:12, type:"unit", unit:"杯" },
+  { id:"teq",   cat:"唯有杜康（每杯）", name:"Tequila",            price:200, qty:18, type:"unit", unit:"杯" },
+  { id:"kao",   cat:"唯有杜康（每杯）", name:"高粱",               price:200, qty:6,  type:"unit", unit:"杯" },
+  // 特調
+  { id:"c1",    cat:"特調",           name:"花夢之海",            price:380, qty:1,  type:"unit" },
+  { id:"c2",    cat:"特調",           name:"書中自有落羽松",      price:380, qty:1,  type:"unit" },
+  { id:"c3",    cat:"特調",           name:"八仙山任苒",          price:380, qty:1,  type:"unit" },
+  { id:"c4",    cat:"特調",           name:"一江春水糖",          price:380, qty:4,  type:"unit" },
+  { id:"c5",    cat:"特調",           name:"舊城迷途紀",          price:380, qty:3,  type:"unit" },
+  { id:"c6",    cat:"特調",           name:"冰與菓之歌",          price:380, qty:5,  type:"unit" },
+  { id:"c7",    cat:"特調",           name:"百草皆神",            price:380, qty:2,  type:"unit" },
+  { id:"c8",    cat:"特調",           name:"月映姻緣石",          price:380, qty:2,  type:"unit" },
+  { id:"c9",    cat:"特調",           name:"正港紅毛人",          price:380, qty:2,  type:"unit" },
+  // 食物
+  { id:"noodle",cat:"食物",           name:"老蔥油拌麵",          price:240, qty:4,  type:"unit" },
+  { id:"beef",  cat:"食物",           name:"控牛飯",              price:320, qty:1,  type:"unit" },
+  { id:"miso",  cat:"食物",           name:"味噌湯",              price:180, qty:1,  type:"unit" },
+  { id:"radish",cat:"食物（一起吃）",  name:"蘿蔔糕",              price:220, qty:1,  type:"shared" },
+  { id:"gyoza", cat:"食物（一起吃）",  name:"剝皮辣椒煎餃",        price:200, qty:1,  type:"shared" },
+  { id:"clam",  cat:"食物（一起吃）",  name:"爆炒黃酒蛤蜊",        price:380, qty:1,  type:"shared" },
+  { id:"fries", cat:"食物（一起吃）",  name:"蒜油炸薯條",          price:200, qty:1,  type:"shared" },
+  { id:"six",   cat:"食物（一起吃）",  name:"福祿壽六件式",        price:680, qty:1,  type:"shared" },
+];
+
+// 明細上已經標註的人（預先保留）
+const PRESET = {
+  "家豪": { noodle:1, c6:1 },
+};
+
+/* ============================================================
+   以下不用改
+   ============================================================ */
+
+const $ = s => document.querySelector(s);
+const byId = Object.fromEntries(ITEMS.map(i => [i.id, i]));
+const BILL_TOTAL = ITEMS.reduce((s,i) => s + i.price*i.qty, 0);
+const fmt = n => "$" + Math.round(n).toLocaleString("en-US");
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+let data = {};      // { name: { claims:{id:n}, updated } }
+let me = "";
+let mine = {};      // my working claims
+let dirty = false;
+
+// ---------- storage ----------
+const DEMO = !API_URL;
+async function apiGet(){
+  if (DEMO) return JSON.parse(localStorage.getItem("demo-data") || "{}");
+  const r = await fetch(API_URL + "?t=" + Date.now());
+  const j = await r.json();
+  if (!j.ok) throw new Error(j.error || "讀取失敗");
+  return j.data;
+}
+async function apiSave(name, claims){
+  const caps = Object.fromEntries(ITEMS.map(i => [i.id, i.type === "unit" ? i.qty : null]));
+  const presetOthers = {};
+  for (const [p, c] of Object.entries(PRESET)) if (p !== name) presetOthers[p] = c;
+  if (DEMO){
+    const d = JSON.parse(localStorage.getItem("demo-data") || "{}");
+    const err = validate(d, name, claims, caps, presetOthers);
+    if (err) throw new Error(err);
+    d[name] = { claims, updated: new Date().toISOString() };
+    localStorage.setItem("demo-data", JSON.stringify(d));
+    return d;
+  }
+  const r = await fetch(API_URL, { method:"POST", body: JSON.stringify({ name, claims, caps, presetOthers }) });
+  const j = await r.json();
+  if (!j.ok) { if (j.data) data = withPreset(j.data); throw new Error(j.error || "送出失敗"); }
+  return j.data;
+}
+function validate(d, name, claims, caps, presetOthers){
+  const used = {};
+  const all = Object.assign({}, presetOthers);
+  for (const [p, rec] of Object.entries(d)) if (p !== name) all[p] = rec.claims;
+  for (const c of Object.values(all)) for (const [id,n] of Object.entries(c||{})) used[id] = (used[id]||0) + n;
+  for (const [id,n] of Object.entries(claims)){
+    if (caps[id] != null && (used[id]||0) + n > caps[id]) {
+      const left = Math.max(0, caps[id] - (used[id]||0));
+      return `${byId[id] ? byId[id].name : id} 只剩 ${left} 份了，剛剛有人先填了`;
+    }
+  }
+  return null;
+}
+
+// 明細上標註的人若還沒自己填，先放進去
+function withPreset(d){
+  const out = Object.assign({}, d);
+  for (const [p, c] of Object.entries(PRESET)) if (!out[p]) out[p] = { claims: Object.assign({}, c), preset: true };
+  return out;
+}
+
+// ---------- calc ----------
+function allClaims(){
+  // others from data + me from working copy
+  const m = {};
+  for (const [p, rec] of Object.entries(data)) if (p !== me) m[p] = rec.claims || {};
+  if (me) m[me] = mine;
+  return m;
+}
+function usedBy(claimsMap, excludeName){
+  const used = {};
+  for (const [p, c] of Object.entries(claimsMap)) {
+    if (p === excludeName) continue;
+    for (const [id,n] of Object.entries(c)) used[id] = (used[id]||0) + n;
+  }
+  return used;
+}
+function compute(){
+  const cm = allClaims();
+  // drop people with nothing claimed (e.g. me with empty name)
+  const people = Object.keys(cm).filter(p => p && (Object.keys(cm[p]).length || data[p]));
+  const used = usedBy(cm, null);
+  const sharers = {};
+  for (const p of people) for (const [id,n] of Object.entries(cm[p])) if (byId[id] && byId[id].type==="shared" && n>0) (sharers[id] ||= []).push(p);
+
+  const own = {}, lines = {};
+  for (const p of people){
+    own[p] = 0; lines[p] = [];
+    for (const [id,n] of Object.entries(cm[p])){
+      const it = byId[id]; if (!it || !n) continue;
+      if (it.type === "unit"){ own[p] += it.price*n; lines[p].push(`${it.name}×${n}`); }
+      else { const share = it.price*it.qty / sharers[id].length; own[p] += share; lines[p].push(`${it.name}(1/${sharers[id].length})`); }
+    }
+  }
+  const unclaimed = [];
+  let unclaimedSum = 0;
+  for (const it of ITEMS){
+    if (it.type === "unit"){
+      const left = it.qty - (used[it.id]||0);
+      if (left > 0){ unclaimed.push({it, n:left}); unclaimedSum += left*it.price; }
+    } else if (!sharers[it.id]) { unclaimed.push({it, n:it.qty}); unclaimedSum += it.qty*it.price; }
+  }
+  const perHead = people.length ? unclaimedSum / people.length : 0;
+  return { cm, people, used, sharers, own, lines, unclaimed, unclaimedSum, perHead };
+}
+
+// ---------- render ----------
+function render(){
+  renderList(); renderBar(); renderSummary();
+}
+function renderList(){
+  const c = compute();
+  const othersUsed = usedBy(c.cm, me);
+  const cats = [...new Set(ITEMS.map(i => i.cat))];
+  let html = "";
+  const who = id => {
+    const arr = [];
+    for (const [p, cl] of Object.entries(c.cm)) {
+      const k = cl[id]; if (!k) continue;
+      const label = byId[id].type === "unit" ? `${p}×${k}` : p;
+      arr.push(p === me ? `<b>${esc(label)}</b>` : esc(label));
+    }
+    return arr.length ? `<div class="who">👤 ${arr.join("、")}</div>` : "";
+  };
+  for (const cat of cats){
+    html += `<h2>${esc(cat)}</h2><div class="card">`;
+    for (const it of ITEMS.filter(i => i.cat === cat)){
+      const n = mine[it.id] || 0;
+      if (it.type === "unit"){
+        const maxMine = it.qty - (othersUsed[it.id]||0);
+        const left = maxMine - n;
+        const leftTxt = left > 0 ? `剩 <b>${left}</b> / ${it.qty}` : `<span class="zero">已被認領完</span>`;
+        html += `<div class="item ${n?'mine':''}">
+          <div class="info"><div class="iname">${esc(it.name)}</div>
+            <div class="imeta">${fmt(it.price)}${it.unit?' / '+it.unit:''} · ${leftTxt}</div>${who(it.id)}</div>
+          <div class="stepper">
+            <button data-dec="${it.id}" ${(!me||n<=0)?'disabled':''} aria-label="減少">−</button>
+            <span class="n">${n}</span>
+            <button data-inc="${it.id}" ${(!me||left<=0)?'disabled':''} aria-label="增加">＋</button>
+          </div></div>`;
+      } else {
+        const cnt = (c.sharers[it.id]||[]).length;
+        const each = cnt ? fmt(it.price/cnt) : "—";
+        html += `<div class="item ${n?'mine':''}">
+          <div class="info"><div class="iname">${esc(it.name)}</div>
+            <div class="imeta">${fmt(it.price)} · 目前 <b>${cnt}</b> 人分，每人 ${each}</div>${who(it.id)}</div>
+          <label class="share"><input type="checkbox" data-share="${it.id}" ${n?'checked':''} ${!me?'disabled':''}>有吃</label>
+        </div>`;
+      }
+    }
+    html += `</div>`;
+  }
+  $("#list").innerHTML = html;
+}
+function renderBar(){
+  const c = compute();
+  const btn = $("#submit");
+  if (!me){ $("#myTotal").textContent = "$0"; $("#myTotalNote").textContent = "先輸入名字"; btn.disabled = true; return; }
+  const own = c.own[me] || 0;
+  $("#myTotal").textContent = fmt(own);
+  $("#myTotalNote").textContent = c.unclaimedSum > 0
+    ? `+ 未認領平分約 ${fmt(c.perHead)}（會隨大家填寫變少）`
+    : (dirty ? "還沒送出" : "已送出 ✓");
+  btn.disabled = !dirty;
+  btn.textContent = data[me] && !data[me].preset ? "更新" : "送出";
+}
+function renderSummary(){
+  const c = compute();
+  const filled = Object.keys(data).filter(p => !data[p].preset).length;
+  const claimed = BILL_TOTAL - c.unclaimedSum;
+  $("#stats").innerHTML = `
+    <div><div class="k">帳單總額</div><div class="v">${fmt(BILL_TOTAL)}</div></div>
+    <div><div class="k">已填人數</div><div class="v">${filled} / ${EXPECTED_PEOPLE}</div></div>
+    <div><div class="k">已認領</div><div class="v okc">${fmt(claimed)}</div></div>
+    <div><div class="k">未認領</div><div class="v ${c.unclaimedSum?'warn':''}">${fmt(c.unclaimedSum)}</div></div>`;
+
+  const rows = c.people.map(p => ({ p, own:c.own[p], tot:c.own[p]+c.perHead })).sort((a,b) => b.tot - a.tot);
+  let sumRounded = 0;
+  $("#people").innerHTML = `<tr><th>名字</th><th class="r">自己的</th><th class="r">平分</th><th class="r">應付</th></tr>` +
+    rows.map(r => { sumRounded += Math.round(r.tot);
+      const tag = data[r.p] && data[r.p].preset ? ' <span class="detail">(明細標註，本人未填)</span>' : '';
+      return `<tr><td>${esc(r.p)}${tag}<div class="detail">${esc(c.lines[r.p].join("、"))}</div></td>
+        <td class="r">${fmt(r.own)}</td><td class="r">${fmt(c.perHead)}</td><td class="r"><b>${fmt(r.tot)}</b></td></tr>`; }).join("") +
+    (rows.length ? `<tr><td><b>合計</b></td><td></td><td></td><td class="r"><b>${fmt(sumRounded)}</b></td></tr>` : "");
+
+  const t = s => { if (!s) return "—"; const d = new Date(s); return isNaN(d) ? "—" : `${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`; };
+  const logRows = Object.entries(data).sort((a,b) => new Date(b[1].updated||0) - new Date(a[1].updated||0));
+  $("#log").innerHTML = logRows.length
+    ? `<tr><th>名字</th><th>填了什麼</th><th class="r">時間</th></tr>` + logRows.map(([p, rec]) => {
+        const items = Object.entries(rec.claims||{}).filter(([id,n]) => byId[id] && n)
+          .map(([id,n]) => byId[id].type === "unit" ? `${byId[id].name}×${n}` : `${byId[id].name}(平分)`);
+        return `<tr><td>${esc(p)}</td><td class="detail">${esc(items.join("、") || "（沒有）")}</td><td class="r detail">${rec.preset ? "明細標註" : t(rec.updated)}</td></tr>`;
+      }).join("")
+    : `<tr><td class="detail">還沒有人填</td></tr>`;
+
+  $("#unclaimed").innerHTML = c.unclaimed.length
+    ? c.unclaimed.map(u => `<tr><td>${esc(u.it.name)}</td><td class="r">×${u.n}</td><td class="r">${fmt(u.n*u.it.price)}</td></tr>`).join("")
+    : `<tr><td class="okc">全部都有人認領了 🎉</td></tr>`;
+}
+
+// ---------- events ----------
+function setName(v){
+  v = v.trim();
+  if (v === me) return;
+  me = v;
+  localStorage.setItem("my-name", me);
+  mine = me && data[me] ? Object.assign({}, data[me].claims) : {};
+  dirty = !!(me && data[me] && data[me].preset); // preset person should confirm
+  $("#nameHint").textContent = !me ? "之前填過的話，輸入同一個名字就能修改。"
+    : data[me] && !data[me].preset ? "找到你之前填的，改完按「更新」。"
+    : data[me] && data[me].preset ? "明細上有標你的品項，已幫你先填，確認後按送出。"
+    : "新名字，點下面的品項開始填。";
+  render();
+}
+$("#name").addEventListener("change", e => setName(e.target.value));
+$("#name").addEventListener("blur", e => setName(e.target.value));
+$("#name").addEventListener("keydown", e => { if (e.key === "Enter") e.target.blur(); });
+
+$("#list").addEventListener("click", e => {
+  const inc = e.target.closest("[data-inc]"), dec = e.target.closest("[data-dec]");
+  if (inc){ const id = inc.dataset.inc; mine[id] = (mine[id]||0) + 1; dirty = true; render(); }
+  if (dec){ const id = dec.dataset.dec; mine[id] = Math.max(0,(mine[id]||0) - 1); if(!mine[id]) delete mine[id]; dirty = true; render(); }
+});
+$("#list").addEventListener("change", e => {
+  const s = e.target.closest("[data-share]");
+  if (s){ if (s.checked) mine[s.dataset.share] = 1; else delete mine[s.dataset.share]; dirty = true; render(); }
+});
+
+$("#submit").addEventListener("click", async () => {
+  if (!me) return;
+  const btn = $("#submit"); btn.disabled = true; btn.textContent = "送出中…";
+  try {
+    data = withPreset(await apiSave(me, mine));
+    mine = Object.assign({}, data[me].claims);
+    dirty = false;
+    toast("已送出，謝謝！");
+  } catch (err) {
+    toast(err.message);
+    // re-clamp to what's still available
+    const othersUsed = usedBy(allClaims(), me);
+    for (const it of ITEMS) if (it.type==="unit" && mine[it.id]) {
+      const max = it.qty - (othersUsed[it.id]||0);
+      if (mine[it.id] > max) { if (max>0) mine[it.id] = max; else delete mine[it.id]; }
+    }
+  }
+  render();
+});
+
+document.querySelectorAll(".tab").forEach(t => t.addEventListener("click", () => {
+  document.querySelectorAll(".tab").forEach(x => x.classList.toggle("on", x === t));
+  $("#tab-fill").classList.toggle("hidden", t.dataset.tab !== "fill");
+  $("#tab-summary").classList.toggle("hidden", t.dataset.tab !== "summary");
+  $("#bar").classList.toggle("hidden", t.dataset.tab !== "fill");
+  if (t.dataset.tab === "summary") load();
+}));
+$("#refresh").addEventListener("click", load);
+
+let toastTimer;
+function toast(msg){ const t = $("#toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove("show"), 2800); }
+
+async function load(){
+  try {
+    data = withPreset(await apiGet());
+    if (me && !dirty) mine = data[me] ? Object.assign({}, data[me].claims) : {};
+    render();
+  } catch (err) { toast("讀取失敗：" + err.message); }
+}
+
+// init
+if (DEMO) $("#demoBanner").classList.remove("hidden");
+$("#sub").textContent += `　總額 ${fmt(BILL_TOTAL)}`;
+const saved = localStorage.getItem("my-name") || "";
+$("#name").value = saved;
+load().then(() => { if (saved) setName(saved); });
+setInterval(() => { if (!document.hidden) load(); }, 20000);
+</script>
+</body>
+</html>
