@@ -94,7 +94,7 @@
     </div>
     <div class="card">
       <b>每人應付</b>
-      <div class="hint">「平分」= 沒人認領的品項，最後由所有已填的人平分。</div>
+      <div class="hint">金額都已含 10% 服務費。「平分」= 沒人認領的品項，最後由所有已填的人平分。</div>
       <table id="people"></table>
     </div>
     <div class="card">
@@ -128,9 +128,12 @@
    ============================================================ */
 
 // 貼上 Google Apps Script 部署後的網址（留空 = 示範模式）
-const API_URL = "https://script.google.com/macros/s/AKfycbw7CDmvU_DT3syFn7HQd7AazsFkuyPal3hpHqTVGM06UBaHglNrLyxmPgLLSJ5Ghzd1Kw/exec";
+const API_URL = "";
 
 const EXPECTED_PEOPLE = 12;
+
+// 服務費（10% 就填 0.10，不收就填 0）
+const SERVICE_RATE = 0.10;
 
 // type: "unit"   = 一杯一杯認領（數量有限）
 // type: "shared" = 大家一起吃的，勾「有吃」的人平分
@@ -146,16 +149,16 @@ const ITEMS = [
   // 特調
   { id:"c1",    cat:"特調",           name:"花夢之海",            price:380, qty:1,  type:"unit" },
   { id:"c2",    cat:"特調",           name:"書中自有落羽松",      price:380, qty:1,  type:"unit" },
-  { id:"c3",    cat:"特調",           name:"八仙山任苒",          price:380, qty:1,  type:"unit" },
+  { id:"c3",    cat:"特調",           name:"八仙山荏苒",          price:380, qty:1,  type:"unit" },
   { id:"c4",    cat:"特調",           name:"一江春水糖",          price:380, qty:4,  type:"unit" },
-  { id:"c5",    cat:"特調",           name:"舊城迷途紀",          price:380, qty:3,  type:"unit" },
+  { id:"c5",    cat:"特調",           name:"舊城迷途記",          price:380, qty:3,  type:"unit" },
   { id:"c6",    cat:"特調",           name:"冰與菓之歌",          price:380, qty:5,  type:"unit" },
   { id:"c7",    cat:"特調",           name:"百草皆神",            price:380, qty:2,  type:"unit" },
   { id:"c8",    cat:"特調",           name:"月映姻緣石",          price:380, qty:2,  type:"unit" },
   { id:"c9",    cat:"特調",           name:"正港紅毛人",          price:380, qty:2,  type:"unit" },
   // 食物
   { id:"noodle",cat:"食物",           name:"老蔥油拌麵",          price:240, qty:4,  type:"unit" },
-  { id:"beef",  cat:"食物",           name:"控牛飯",              price:320, qty:1,  type:"unit" },
+  { id:"beef",  cat:"食物",           name:"焢牛飯",              price:320, qty:1,  type:"unit" },
   { id:"miso",  cat:"食物",           name:"味噌湯",              price:180, qty:1,  type:"unit" },
   { id:"radish",cat:"食物（一起吃）",  name:"蘿蔔糕",              price:220, qty:1,  type:"shared" },
   { id:"gyoza", cat:"食物（一起吃）",  name:"剝皮辣椒煎餃",        price:200, qty:1,  type:"shared" },
@@ -175,7 +178,8 @@ const PRESET = {
 
 const $ = s => document.querySelector(s);
 const byId = Object.fromEntries(ITEMS.map(i => [i.id, i]));
-const BILL_TOTAL = ITEMS.reduce((s,i) => s + i.price*i.qty, 0);
+const SVC = 1 + SERVICE_RATE;
+const BILL_TOTAL = ITEMS.reduce((s,i) => s + i.price*i.qty, 0) * SVC;
 const fmt = n => "$" + Math.round(n).toLocaleString("en-US");
 const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
@@ -272,6 +276,8 @@ function compute(){
       if (left > 0){ unclaimed.push({it, n:left}); unclaimedSum += left*it.price; }
     } else if (!sharers[it.id]) { unclaimed.push({it, n:it.qty}); unclaimedSum += it.qty*it.price; }
   }
+  for (const p of people) own[p] *= SVC;
+  unclaimedSum *= SVC;
   const perHead = people.length ? unclaimedSum / people.length : 0;
   return { cm, people, used, sharers, own, lines, unclaimed, unclaimedSum, perHead };
 }
@@ -329,7 +335,7 @@ function renderBar(){
   const btn = $("#submit");
   if (!me){ $("#myTotal").textContent = "$0"; $("#myTotalNote").textContent = "先輸入名字"; btn.disabled = true; return; }
   const own = c.own[me] || 0;
-  $("#myTotal").textContent = fmt(own);
+  $("#myTotal").textContent = fmt(own) + (SERVICE_RATE ? " 含服務費" : "");
   $("#myTotalNote").textContent = c.unclaimedSum > 0
     ? `+ 未認領平分約 ${fmt(c.perHead)}（會隨大家填寫變少）`
     : (dirty ? "還沒送出" : "已送出 ✓");
@@ -341,7 +347,7 @@ function renderSummary(){
   const filled = Object.keys(data).filter(p => !data[p].preset).length;
   const claimed = BILL_TOTAL - c.unclaimedSum;
   $("#stats").innerHTML = `
-    <div><div class="k">帳單總額</div><div class="v">${fmt(BILL_TOTAL)}</div></div>
+    <div><div class="k">帳單總額（含服務費）</div><div class="v">${fmt(BILL_TOTAL)}</div></div>
     <div><div class="k">已填人數</div><div class="v">${filled} / ${EXPECTED_PEOPLE}</div></div>
     <div><div class="k">已認領</div><div class="v okc">${fmt(claimed)}</div></div>
     <div><div class="k">未認領</div><div class="v ${c.unclaimedSum?'warn':''}">${fmt(c.unclaimedSum)}</div></div>`;
@@ -440,7 +446,7 @@ async function load(){
 
 // init
 if (DEMO) $("#demoBanner").classList.remove("hidden");
-$("#sub").textContent += `　總額 ${fmt(BILL_TOTAL)}`;
+$("#sub").textContent += `　總額 ${fmt(BILL_TOTAL)}` + (SERVICE_RATE ? `（含 ${Math.round(SERVICE_RATE*100)}% 服務費）` : "");
 const saved = localStorage.getItem("my-name") || "";
 $("#name").value = saved;
 load().then(() => { if (saved) setName(saved); });
