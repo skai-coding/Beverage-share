@@ -61,13 +61,41 @@
   .toast{position:fixed;left:50%;top:16px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9;max-width:90%}
   .toast.show{opacity:1}
   .hidden{display:none}
+  /* 左右照片 */
+  .side-photo{display:none}
+  .photo-strip{display:flex;gap:8px;max-width:640px;margin:4px auto 0;padding:0 12px}
+  .photo-strip img{flex:1;min-width:0;height:150px;object-fit:cover;border-radius:12px}
+  @media (min-width:1100px){
+    .photo-strip{display:none}
+    .side-photo{display:block;position:fixed;top:50%;width:min(320px, calc((100vw - 640px)/2 - 60px));
+      background:#fff;padding:10px 10px 14px;border-radius:6px;box-shadow:0 8px 24px rgba(0,0,0,.15);z-index:0}
+    .side-photo img{display:block;width:100%;border-radius:3px}
+    .side-photo.left{left:calc((100vw - 640px)/4);transform:translate(-50%,-50%) rotate(-4deg);animation:swayL 6s ease-in-out infinite}
+    .side-photo.right{right:calc((100vw - 640px)/4);transform:translate(50%,-50%) rotate(4deg);animation:swayR 7s ease-in-out infinite}
+    .side-photo:hover{animation-play-state:paused}
+  }
+  @keyframes swayL{
+    0%,100%{transform:translate(-50%,-50%) rotate(-4deg)}
+    50%{transform:translate(-50%,calc(-50% - 12px)) rotate(-1.5deg)}
+  }
+  @keyframes swayR{
+    0%,100%{transform:translate(50%,-50%) rotate(4deg)}
+    50%{transform:translate(50%,calc(-50% - 12px)) rotate(1.5deg)}
+  }
+  .photo-strip img{animation:bob 5s ease-in-out infinite}
+  .photo-strip img + img{animation-delay:-2.5s}
+  @keyframes bob{0%,100%{transform:translateY(0) rotate(-1deg)}50%{transform:translateY(-4px) rotate(1deg)}}
+  @media (prefers-reduced-motion:reduce){.side-photo,.photo-strip img{animation:none!important}}
 </style>
 </head>
 <body>
+<div class="side-photo left"><img src="photo-left.jpg" alt=""></div>
+<div class="side-photo right"><img src="photo-right.jpg" alt=""></div>
 <header>
   <h1>喝了什麼？來填一下 🍻</h1>
-  <div class="sub" id="sub">輸入名字 → 點自己喝的 → 送出。數量有限，先填先得。</div>
+  <div class="sub" id="sub">輸入名字 → 點自己喝的 → 送出。</div>
 </header>
+<div class="photo-strip"><img src="photo-left.jpg" alt=""><img src="photo-right.jpg" alt=""></div>
 
 <main>
   <div id="demoBanner" class="banner hidden">⚠️ 示範模式：還沒設定 API_URL，資料只存在這台裝置。設定方式見 README。</div>
